@@ -16,12 +16,13 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Navbar from '../components/Navbar.jsx';
+import Dni from '../components/Dni.jsx';
 import ModalSocio from '../components/ModalSocio.jsx';
 import ModalFicha from '../components/ModalFicha.jsx';
 import { Wordmark } from '../components/Logo.jsx';
 import api, { getErrorMessage } from '../api/axios';
 import { useToast } from '../context/ToastContext.jsx';
-import { formatDni, PLANES } from '../utils/format';
+import { PLANES } from '../utils/format';
 import { useTourUi } from '../tour/tourBus.js';
 
 const PAGE_SIZE = 8;
@@ -298,7 +299,9 @@ export default function GestionSocios() {
                     className={`group transition-colors hover:bg-white/[0.02] ${loading ? 'opacity-60' : ''} animate-fade-in`}
                     style={{ animationDelay: `${i * 25}ms` }}
                   >
-                    <td className="td font-mono text-[13px] text-gray-300">{formatDni(s.dni)}</td>
+                    <td className="td font-mono text-[13px] text-gray-300">
+                      <Dni value={s.dni} />
+                    </td>
                     <td className="td">
                       <div className="flex items-center gap-3">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-[11px] font-bold text-gray-300">

@@ -11,8 +11,9 @@ import {
   Receipt,
 } from 'lucide-react';
 import Modal from './Modal.jsx';
+import Dni from './Dni.jsx';
 import api, { getErrorMessage } from '../api/axios';
-import { formatDni, formatMoney, formatDateTime, formatDate } from '../utils/format';
+import { formatMoney, formatDateTime, formatDate } from '../utils/format';
 
 export default function ModalHistorialPagos({ open, onClose, socioId, onRegistrarNuevo }) {
   const [loading, setLoading] = useState(false);
@@ -48,9 +49,13 @@ export default function ModalHistorialPagos({ open, onClose, socioId, onRegistra
       onClose={onClose}
       title="Historial de Pagos"
       subtitle={
-        socio
-          ? `${socio.nombre} ${socio.apellido} · DNI: ${formatDni(socio.dni)}`
-          : 'Comprobantes y recibos registrados'
+        socio ? (
+          <>
+            {socio.nombre} {socio.apellido} · DNI: <Dni value={socio.dni} className="font-mono" />
+          </>
+        ) : (
+          'Comprobantes y recibos registrados'
+        )
       }
       icon={Receipt}
       tour="modal-historial"

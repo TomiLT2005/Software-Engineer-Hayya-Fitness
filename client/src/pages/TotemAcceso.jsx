@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Delete, Check, Maximize, Minimize, ShieldCheck, ShieldX, ShieldAlert, Loader2, Trophy, HeartPulse, UserX, CircleSlash, LayoutGrid, PowerOff } from 'lucide-react';
 import api, { getErrorMessage } from '../api/axios';
 import { Emblem } from '../components/Logo.jsx';
-import { formatDni } from '../utils/format';
+import { formatDni, onlyDigits } from '../utils/format';
 
 const TZ = 'America/Argentina/Buenos_Aires';
 const RESULT_MS = 5000;
@@ -118,15 +118,16 @@ export default function TotemAcceso() {
       return;
     }
     if (loading || result) return;
-    if (dni.length < 6 || dni.length > MAX_LEN) {
+    const cleanDni = onlyDigits(dni).slice(0, MAX_LEN);
+    if (cleanDni.length < 6 || cleanDni.length > MAX_LEN) {
       setError(`El DNI debe tener entre 6 y ${MAX_LEN} dígitos`);
       return;
     }
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.post('/acceso/validar', { dni });
-      setResult({ ...data, dni });
+      const { data } = await api.post('/acceso/validar', { dni: cleanDni });
+      setResult({ ...data, dni: cleanDni });
       timer.current = setTimeout(reset, RESULT_MS);
     } catch (err) {
       setError(getErrorMessage(err, 'No se pudo validar el acceso'));
@@ -169,8 +170,11 @@ export default function TotemAcceso() {
     const onPaste = (e) => {
       if (!terminalActiva) return;
       const text = e.clipboardData?.getData('text') || '';
-      const digits = text.replace(/\D/g, '').slice(0, MAX_LEN);
+      const digits = onlyDigits(text).slice(0, MAX_LEN);
       if (digits) {
+        e.preventDefault();
+        clearTimeout(timer.current);
+        setResult(null);
         setDni(digits);
         setError('');
       }

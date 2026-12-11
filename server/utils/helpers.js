@@ -1,7 +1,7 @@
 const PLANES = ['Mensual', 'Quincenal', '1 Día', 'Diario', 'Mujeres', 'Kids', 'Infanto'];
 const ESTADOS = ['Activo', 'Inactivo'];
 
-const DNI_RE = /^\d{6,10}$/;
+const DNI_RE = /^\d{6,8}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[\d\s+()-]{6,20}$/;
 const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿÑñ' .-]{1,100}$/;
@@ -34,7 +34,7 @@ function validateSocio(body = {}) {
     ficha_medica_entregada: body.ficha_medica_entregada === true || body.ficha_medica_entregada === 'true',
   };
 
-  if (!DNI_RE.test(data.dni)) errors.dni = 'El DNI debe tener entre 6 y 10 dígitos';
+  if (!DNI_RE.test(data.dni)) errors.dni = 'El DNI debe tener entre 6 y 8 dígitos';
   if (!NAME_RE.test(data.nombre)) errors.nombre = 'Nombre inválido';
   if (!NAME_RE.test(data.apellido)) errors.apellido = 'Apellido inválido';
   if (data.correo && (!EMAIL_RE.test(data.correo) || data.correo.length > 255)) errors.correo = 'Correo inválido';

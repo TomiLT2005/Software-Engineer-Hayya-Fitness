@@ -13,11 +13,12 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Navbar from '../components/Navbar.jsx';
+import Dni from '../components/Dni.jsx';
 import ModalRegistrarPago from '../components/ModalRegistrarPago.jsx';
 import ModalHistorialPagos from '../components/ModalHistorialPagos.jsx';
 import api, { getErrorMessage } from '../api/axios';
 import { useToast } from '../context/ToastContext.jsx';
-import { formatDni, formatDate } from '../utils/format';
+import { formatDate } from '../utils/format';
 import { useTourUi } from '../tour/tourBus.js';
 
 const PAGE_SIZE = 8;
@@ -340,7 +341,7 @@ export default function GestionPagos() {
                     style={{ animationDelay: `${i * 20}ms` }}
                   >
                     <td className="px-5 py-4 font-mono text-[13px] text-gray-300">
-                      {formatDni(socio.dni)}
+                      <Dni value={socio.dni} />
                     </td>
                     <td className="px-5 py-4 font-semibold text-white">{socio.nombre}</td>
                     <td className="px-5 py-4 text-gray-300">{socio.apellido}</td>

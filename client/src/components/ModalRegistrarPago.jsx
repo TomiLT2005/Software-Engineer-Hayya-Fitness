@@ -12,9 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import Modal from './Modal.jsx';
+import Dni from './Dni.jsx';
 import api, { getErrorMessage } from '../api/axios';
 import { useToast } from '../context/ToastContext.jsx';
-import { formatDni, formatMoney, formatDate } from '../utils/format';
+import { formatDni, onlyDigits, formatMoney, formatDate } from '../utils/format';
 
 const METODOS = ['Efectivo', 'Transferencia'];
 
@@ -80,12 +81,14 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
     }
   }, [open, initialSocio, loadData]);
 
-  // Filtrado de socios por DNI o Nombre en el input
+  // Filtrado de socios por DNI (con o sin puntos) o Nombre en el input
   const filteredSocios = useMemo(() => {
     const q = socioQuery.trim().toLowerCase();
-    if (!q || (selectedSocio && socioQuery.includes(selectedSocio.dni))) return [];
+    const qDigits = onlyDigits(q);
+    if (!q || (selectedSocio && onlyDigits(socioQuery).includes(selectedSocio.dni))) return [];
     return socios.filter(
       (s) =>
+        (qDigits && s.dni.includes(qDigits)) ||
         s.dni.includes(q) ||
         s.nombre.toLowerCase().includes(q) ||
         s.apellido.toLowerCase().includes(q) ||
@@ -267,7 +270,9 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
                     <p className="font-semibold text-white">
                       {s.nombre} {s.apellido}
                     </p>
-                    <p className="text-[11px] text-muted">DNI {formatDni(s.dni)} · Plan: {s.plan}</p>
+                    <p className="text-[11px] text-muted">
+                      DNI <Dni value={s.dni} className="font-mono" /> · Plan: {s.plan}
+                    </p>
                   </div>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
@@ -296,7 +301,9 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
                 <p className="text-xs font-semibold text-white">
                   {selectedSocio.nombre} {selectedSocio.apellido}
                 </p>
-                <p className="text-[11px] text-muted">DNI: {formatDni(selectedSocio.dni)}</p>
+                <p className="text-[11px] text-muted">
+                  DNI: <Dni value={selectedSocio.dni} className="font-mono" />
+                </p>
               </div>
             </div>
             <div className="text-right">

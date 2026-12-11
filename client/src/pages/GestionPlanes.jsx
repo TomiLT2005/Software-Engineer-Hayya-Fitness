@@ -4,25 +4,26 @@ import {
   Plus,
   Filter,
   Image as ImageIcon,
-  Pencil,
-  Power,
   Layers,
   Loader2,
   RefreshCw,
   ChevronDown,
-  CheckCircle2,
   AlertCircle,
+  Trash2,
+  Users,
 } from 'lucide-react';
 import Navbar from '../components/Navbar.jsx';
 import ModalPlan from '../components/ModalPlan.jsx';
+import ModalEliminarPlan from '../components/ModalEliminarPlan.jsx';
 import api, { getErrorMessage } from '../api/axios';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatMoney } from '../utils/format';
 import { useTourUi } from '../tour/tourBus.js';
 
-function PlanCard({ plan, onEdit, onToggleStatus, isToggling, isFirst }) {
+function PlanCard({ plan, onEdit, onToggleStatus, onDelete, isToggling, isFirst }) {
   const [imgError, setImgError] = useState(false);
   const isActive = plan.estado === 'Activo';
+  const sociosCount = Number(plan.socios_count ?? 0);
 
   const benefits = useMemo(() => {
     if (Array.isArray(plan.beneficios)) return plan.beneficios;
@@ -74,9 +75,21 @@ function PlanCard({ plan, onEdit, onToggleStatus, isToggling, isFirst }) {
           )}
         </div>
 
-        {/* Título del Plan */}
-        <div className="mt-4 flex items-start justify-between gap-2">
-          <h2 className="text-xl font-bold tracking-tight text-white">{plan.nombre}</h2>
+        {/* Título del Plan + Contador de socios */}
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <h2 className="truncate text-xl font-bold tracking-tight text-white">{plan.nombre}</h2>
+          <span
+            title={`${sociosCount} ${sociosCount === 1 ? 'socio asignado' : 'socios asignados'} a este plan`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+              sociosCount > 0
+                ? 'border-white/15 bg-white/[0.04] text-gray-200'
+                : 'border-white/10 bg-white/[0.02] text-gray-500'
+            }`}
+          >
+            <Users className={`h-3 w-3 ${sociosCount > 0 ? 'text-brand' : 'text-gray-500'}`} />
+            <span className="tabular-nums">{sociosCount}</span>
+            <span>{sociosCount === 1 ? 'socio' : 'socios'}</span>
+          </span>
         </div>
 
         {/* Bloque INCLUYE + PRECIO */}
@@ -115,14 +128,14 @@ function PlanCard({ plan, onEdit, onToggleStatus, isToggling, isFirst }) {
         )}
       </div>
 
-      {/* Botones inferiores: Desactivar y Modificar exactamente como en Figma */}
-      <div className="mt-6 grid grid-cols-2 gap-3 border-t border-line/60 pt-4">
+      {/* Botones inferiores: Desactivar, Modificar y Eliminar */}
+      <div className="mt-6 flex items-center gap-2.5 border-t border-line/60 pt-4">
         <button
           type="button"
           data-tour={isFirst ? 'plan-toggle' : undefined}
           onClick={() => onToggleStatus(plan)}
           disabled={isToggling}
-          className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-150 ${isActive
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-150 ${isActive
             ? 'border-line bg-ink-750 text-gray-300 hover:border-line-strong hover:bg-ink-700 hover:text-white'
             : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
             }`}
@@ -140,9 +153,21 @@ function PlanCard({ plan, onEdit, onToggleStatus, isToggling, isFirst }) {
           type="button"
           data-tour={isFirst ? 'plan-editar' : undefined}
           onClick={() => onEdit(plan)}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-ink-750 px-3 py-2.5 text-sm font-medium text-gray-300 transition-all duration-150 hover:border-line-strong hover:bg-ink-700 hover:text-white"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-ink-750 px-3 py-2.5 text-sm font-medium text-gray-300 transition-all duration-150 hover:border-line-strong hover:bg-ink-700 hover:text-white"
         >
           Modificar
+        </button>
+
+        <button
+          type="button"
+          data-tour={isFirst ? 'plan-eliminar' : undefined}
+          onClick={() => onDelete(plan)}
+          disabled={isToggling}
+          title={`Eliminar plan "${plan.nombre}"`}
+          aria-label={`Eliminar plan ${plan.nombre}`}
+          className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/[0.04] text-red-400/85 transition-all duration-150 hover:border-red-500/45 hover:bg-red-500/15 hover:text-red-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Trash2 className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -167,9 +192,10 @@ function SkeletonCard() {
           </div>
         </div>
       </div>
-      <div className="mt-6 grid grid-cols-2 gap-3 border-t border-line/60 pt-4">
-        <div className="h-10 rounded-xl bg-ink-750" />
-        <div className="h-10 rounded-xl bg-ink-750" />
+      <div className="mt-6 flex items-center gap-2.5 border-t border-line/60 pt-4">
+        <div className="h-10 flex-1 rounded-xl bg-ink-750" />
+        <div className="h-10 flex-1 rounded-xl bg-ink-750" />
+        <div className="h-10 w-10 shrink-0 rounded-xl bg-ink-750" />
       </div>
     </div>
   );
@@ -185,6 +211,7 @@ export default function GestionPlanes() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
+  const [deletingPlan, setDeletingPlan] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
 
   const fetchPlanes = useCallback(async () => {
@@ -216,9 +243,9 @@ export default function GestionPlanes() {
         estado: nuevoEstado,
       });
 
-      // Actualizar estado local inmediatamente
+      // Actualizar estado local inmediatamente conservando el contador de socios
       setPlanes((prev) =>
-        prev.map((p) => (p.id === plan.id ? { ...p, estado: res.data.estado } : p))
+        prev.map((p) => (p.id === plan.id ? { ...p, ...res.data } : p))
       );
 
       toast(
@@ -245,6 +272,7 @@ export default function GestionPlanes() {
 
   // El guided tour abre el formulario de nuevo plan para explicarlo
   useTourUi(({ ui }) => {
+    setDeletingPlan(null);
     if (ui === 'plan-nuevo') {
       if (!modalOpen) handleCreateNew();
     } else {
@@ -375,6 +403,7 @@ export default function GestionPlanes() {
               isFirst={idx === 0}
               onEdit={handleEdit}
               onToggleStatus={handleToggleStatus}
+              onDelete={setDeletingPlan}
               isToggling={togglingId === plan.id}
             />
           ))}
@@ -387,6 +416,14 @@ export default function GestionPlanes() {
         plan={editingPlan}
         onClose={() => setModalOpen(false)}
         onSaved={handleSaved}
+      />
+
+      {/* Modal para Eliminar Plan (con protección y reasignación de socios) */}
+      <ModalEliminarPlan
+        open={Boolean(deletingPlan)}
+        plan={deletingPlan}
+        onClose={() => setDeletingPlan(null)}
+        onCompleted={fetchPlanes}
       />
     </div>
   );

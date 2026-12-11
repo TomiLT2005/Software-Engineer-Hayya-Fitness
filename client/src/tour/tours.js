@@ -29,7 +29,7 @@ const SOCIO_FORM_STEPS = [
     element: t('socio-form-dni'),
     title: 'DNI del socio',
     description:
-      'Es el dato más importante: con este número el socio ingresa por el tótem. Solo números, entre 6 y 10 dígitos, y no puede repetirse.',
+      'Es el dato más importante: con este número el socio ingresa por el tótem. Solo números, entre 6 y 8 dígitos, y no puede repetirse.',
     side: 'bottom',
   },
   {
@@ -516,7 +516,7 @@ const planes = [
   {
     element: t('plan-card'),
     title: 'Tarjeta de plan',
-    description: 'Portada, nombre y precio. Si el plan está inactivo se ve atenuado con una etiqueta roja.',
+    description: 'Portada, nombre, cantidad de socios vinculados y precio. Si el plan está inactivo se ve atenuado con una etiqueta roja.',
     side: 'right',
   },
   {
@@ -535,6 +535,13 @@ const planes = [
     element: t('plan-editar'),
     title: 'Modificar',
     description: 'Edita nombre, precio, beneficios, portada y estado.',
+    side: 'top',
+  },
+  {
+    element: t('plan-eliminar'),
+    title: 'Eliminar plan',
+    description:
+      'Elimina el plan del catálogo. Si hay socios asociados te permite desactivarlo o reasignar esos socios a otro plan activo sin generar conflictos.',
     side: 'top',
   },
   {

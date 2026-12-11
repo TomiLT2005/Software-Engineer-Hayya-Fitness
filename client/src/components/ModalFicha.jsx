@@ -16,9 +16,10 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import Modal from './Modal.jsx';
+import Dni from './Dni.jsx';
 import api, { getErrorMessage } from '../api/axios';
 import { useToast } from '../context/ToastContext.jsx';
-import { formatDni, formatDate, formatDateTime } from '../utils/format';
+import { formatDate, formatDateTime } from '../utils/format';
 
 function Info({ icon: Icon, label, value, mono }) {
   return (
@@ -169,7 +170,7 @@ export default function ModalFicha({ socioId, onClose, onEdit, onChanged }) {
           <div className="grid gap-6 md:grid-cols-5">
             {/* Datos */}
             <div data-tour="ficha-datos" className="grid gap-3 sm:grid-cols-2 md:col-span-3">
-              <Info icon={IdCard} label="DNI" value={formatDni(socio.dni)} mono />
+              <Info icon={IdCard} label="DNI" value={<Dni value={socio.dni} />} mono />
               <Info icon={Calendar} label="Alta" value={formatDate(socio.created_at)} />
               <Info icon={Mail} label="Correo" value={socio.correo} />
               <Info icon={Phone} label="Teléfono" value={socio.telefono} />

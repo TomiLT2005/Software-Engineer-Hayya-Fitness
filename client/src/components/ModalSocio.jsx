@@ -19,7 +19,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function validate(f) {
   const e = {};
-  if (!/^\d{6,10}$/.test(f.dni)) e.dni = 'Entre 6 y 10 dígitos';
+  if (!/^\d{6,8}$/.test(f.dni)) e.dni = 'Entre 6 y 8 dígitos';
   if (!f.nombre.trim()) e.nombre = 'Requerido';
   if (!f.apellido.trim()) e.apellido = 'Requerido';
   if (f.correo && !EMAIL_RE.test(f.correo)) e.correo = 'Correo inválido';
@@ -126,7 +126,7 @@ export default function ModalSocio({ open, socio, onClose, onSaved }) {
   }, [open, socio]);
 
   const set = (key) => (e) => {
-    const value = key === 'dni' ? onlyDigits(e.target.value).slice(0, 10) : e.target.value;
+    const value = key === 'dni' ? onlyDigits(e.target.value).slice(0, 8) : e.target.value;
     setForm((f) => ({ ...f, [key]: value }));
     if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
   };

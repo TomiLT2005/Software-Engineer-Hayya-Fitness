@@ -13,8 +13,9 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import Navbar from '../components/Navbar.jsx';
+import Dni from '../components/Dni.jsx';
 import api, { getErrorMessage } from '../api/axios';
-import { formatDni, formatTime, timeAgo, formatPercent } from '../utils/format';
+import { formatTime, timeAgo, formatPercent } from '../utils/format';
 
 const POLL_MS = 5000;
 
@@ -217,7 +218,9 @@ export default function DashboardInicio() {
                       <p className="font-mono text-[13px]">{formatTime(r.fecha_hora)}</p>
                       <p className="text-[11px] text-muted">{timeAgo(r.fecha_hora)}</p>
                     </td>
-                    <td className="td font-mono text-[13px] text-gray-300">{formatDni(r.dni_ingresado)}</td>
+                    <td className="td font-mono text-[13px] text-gray-300">
+                      <Dni value={r.dni_ingresado} />
+                    </td>
                     <td className="td font-semibold">{r.nombre_socio || <span className="font-normal italic text-gray-500">Desconocido</span>}</td>
                     <td className="td">
                       <span className={ok ? 'badge-success' : 'badge-danger'}>

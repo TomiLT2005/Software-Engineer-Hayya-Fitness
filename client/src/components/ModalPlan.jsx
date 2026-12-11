@@ -158,7 +158,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
   const validate = () => {
     const errs = {};
     if (!form.nombre.trim()) errs.nombre = 'El nombre del plan es obligatorio';
-    if (form.nombre.trim().length > 100) errs.nombre = 'Máximo 100 caracteres';
+    if (form.nombre.trim().length > 50) errs.nombre = 'Máximo 50 caracteres';
 
     const cleanedPrice = String(form.precio ?? '').trim().replace(',', '.');
     const p = Number(cleanedPrice);
@@ -312,6 +312,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
             <input
               id="plan-nombre"
               type="text"
+              maxLength={50}
               value={form.nombre}
               onChange={(e) => {
                 setForm((f) => ({ ...f, nombre: e.target.value }));
@@ -322,6 +323,16 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
               autoFocus
             />
             {errors.nombre && <p className="mt-1 text-xs text-red-400">{errors.nombre}</p>}
+            {isEdit &&
+              !errors.nombre &&
+              Number(plan?.socios_count ?? 0) > 0 &&
+              form.nombre.trim() &&
+              form.nombre.trim() !== plan.nombre && (
+                <p className="mt-1 text-[11px] text-brand-300">
+                  Se actualizará automáticamente el nombre del plan en {plan.socios_count}{' '}
+                  {plan.socios_count === 1 ? 'socio vinculado' : 'socios vinculados'}.
+                </p>
+              )}
           </div>
 
           <div>
