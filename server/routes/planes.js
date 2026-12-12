@@ -145,7 +145,7 @@ router.get(
 
 /**
  * GET /api/admin/planes/:id/uso
- * Verifica en tiempo real cuántos socios usan este plan y qué planes activos hay disponibles para reasignación
+ * Verifica en tiempo real si el plan tiene socios o registros históricos dependientes (sin exponer nombres de socios)
  */
 router.get(
   '/:id/uso',
@@ -161,7 +161,7 @@ router.get(
     }
     const plan = planRes.rows[0];
 
-    const [countsRes, muestraRes, destinosRes] = await Promise.all([
+    const [countsRes, pagosRes] = await Promise.all([
       db.query(
         `SELECT
            COUNT(*)::int AS total,
@@ -171,28 +171,23 @@ router.get(
         [plan.nombre]
       ),
       db.query(
-        `SELECT id, dni, nombre, apellido, estado
-         FROM socios
-         WHERE LOWER(TRIM(plan)) = LOWER(TRIM($1))
-         ORDER BY (estado = 'Activo') DESC, created_at DESC
-         LIMIT 5`,
+        `SELECT COUNT(*)::int AS total
+         FROM pagos
+         WHERE LOWER(TRIM(plan_abonado)) = LOWER(TRIM($1))`,
         [plan.nombre]
-      ),
-      db.query(
-        `SELECT id, nombre, precio::float AS precio
-         FROM planes
-         WHERE estado = 'Activo' AND id != $1
-         ORDER BY orden ASC, created_at ASC`,
-        [plan.id]
       ),
     ]);
 
+    const sociosCount = countsRes.rows[0]?.total ?? 0;
+    const sociosActivosCount = countsRes.rows[0]?.activos ?? 0;
+    const pagosCount = pagosRes.rows[0]?.total ?? 0;
+
     res.json({
       plan,
-      sociosCount: countsRes.rows[0]?.total ?? 0,
-      sociosActivosCount: countsRes.rows[0]?.activos ?? 0,
-      sociosMuestra: muestraRes.rows,
-      planesDestino: destinosRes.rows,
+      sociosCount,
+      sociosActivosCount,
+      pagosCount,
+      tieneDependencias: sociosCount > 0 || pagosCount > 0,
     });
   })
 );
@@ -388,93 +383,55 @@ router.patch(
 
 /**
  * DELETE /api/admin/planes/:id
- * Elimina un plan de forma transaccional.
- * - Si tiene socios asociados y no se indica `reasignarPlanId`, bloquea con 409 Conflict.
- * - Si se indica `reasignarPlanId` (UUID de otro plan Activo), reasigna todos los socios y elimina el plan atómicamente.
+ * Elimina físicamente un plan INACTIVO únicamente si no tiene socios asociados ni registros históricos en pagos.
  */
 router.delete(
   '/:id',
   asyncHandler(async (req, res) => {
-    const rawTargetId =
-      req.query?.reasignarPlanId ??
-      req.body?.reasignar_plan_id ??
-      req.body?.reasignarPlanId ??
-      '';
-    const reasignarPlanId = String(rawTargetId).trim();
-
-    if (reasignarPlanId) {
-      if (!isUuid(reasignarPlanId)) {
-        return res.status(400).json({ error: 'El plan de destino seleccionado no tiene un ID válido' });
-      }
-      if (reasignarPlanId.toLowerCase() === req.params.id.toLowerCase()) {
-        return res.status(400).json({ error: 'No podés reasignar los socios al mismo plan que vas a eliminar' });
-      }
-    }
-
     const client = await db.pool.connect();
     try {
       await client.query('BEGIN');
 
-      // Bloqueamos los planes involucrados en orden determinístico por UUID para evitar deadlocks
-      const idsToLock = reasignarPlanId ? [req.params.id, reasignarPlanId] : [req.params.id];
-      const lockedPlanesRes = await client.query(
-        'SELECT id, nombre, estado FROM planes WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
-        [idsToLock]
+      const lockedRes = await client.query(
+        'SELECT id, nombre, estado FROM planes WHERE id = $1 FOR UPDATE',
+        [req.params.id]
       );
-
-      const planAEliminar = lockedPlanesRes.rows.find(
-        (p) => p.id.toLowerCase() === req.params.id.toLowerCase()
-      );
+      const planAEliminar = lockedRes.rows[0];
       if (!planAEliminar) {
         await client.query('ROLLBACK');
         return res.status(404).json({ error: 'Plan no encontrado' });
       }
 
-      // Bloqueamos los socios asociados a este plan mientras dura la verificación / migración
-      const sociosRes = await client.query(
-        'SELECT id FROM socios WHERE LOWER(TRIM(plan)) = LOWER(TRIM($1)) FOR UPDATE',
-        [planAEliminar.nombre]
-      );
-      const sociosAsociados = sociosRes.rowCount;
+      if (planAEliminar.estado === 'Activo') {
+        await client.query('ROLLBACK');
+        return res.status(400).json({
+          error: 'Solo se pueden eliminar planes que se encuentren inactivos. Desactivalo primero.',
+          code: 'PLAN_ACTIVE',
+        });
+      }
 
-      let planDestino = null;
+      const [sociosRes, pagosRes] = await Promise.all([
+        client.query(
+          'SELECT COUNT(*)::int AS total FROM socios WHERE LOWER(TRIM(plan)) = LOWER(TRIM($1))',
+          [planAEliminar.nombre]
+        ),
+        client.query(
+          'SELECT COUNT(*)::int AS total FROM pagos WHERE LOWER(TRIM(plan_abonado)) = LOWER(TRIM($1))',
+          [planAEliminar.nombre]
+        ),
+      ]);
 
-      if (sociosAsociados > 0) {
-        if (!reasignarPlanId) {
-          await client.query('ROLLBACK');
-          return res.status(409).json({
-            error: `No se puede eliminar el plan "${planAEliminar.nombre}" porque está asignado a ${sociosAsociados} ${
-              sociosAsociados === 1 ? 'socio' : 'socios'
-            }. Desactivalo o reasigná los socios a otro plan activo.`,
-            code: 'PLAN_IN_USE',
-            sociosAsociados,
-          });
-        }
+      const sociosAsociados = sociosRes.rows[0]?.total ?? 0;
+      const pagosAsociados = pagosRes.rows[0]?.total ?? 0;
 
-        planDestino = lockedPlanesRes.rows.find(
-          (p) => p.id.toLowerCase() === reasignarPlanId.toLowerCase()
-        );
-        if (!planDestino) {
-          await client.query('ROLLBACK');
-          return res.status(404).json({ error: 'El plan de destino seleccionado no existe' });
-        }
-        if (planDestino.estado !== 'Activo') {
-          await client.query('ROLLBACK');
-          return res.status(400).json({
-            error: `El plan "${planDestino.nombre}" está inactivo. Elegí un plan activo para reasignar a los socios.`,
-          });
-        }
-        if (planDestino.nombre.length > 50) {
-          await client.query('ROLLBACK');
-          return res.status(400).json({
-            error: 'El nombre del plan de destino supera los 50 caracteres permitidos en socios',
-          });
-        }
-
-        await client.query(
-          'UPDATE socios SET plan = $1 WHERE LOWER(TRIM(plan)) = LOWER(TRIM($2))',
-          [planDestino.nombre, planAEliminar.nombre]
-        );
+      if (sociosAsociados > 0 || pagosAsociados > 0) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({
+          error: 'Este plan tiene socios asociados o registros históricos y no se puede eliminar.',
+          code: 'PLAN_IN_USE',
+          sociosAsociados,
+          pagosAsociados,
+        });
       }
 
       const { rows } = await client.query(
@@ -487,8 +444,6 @@ router.delete(
       return res.json({
         ok: true,
         eliminado: rows[0],
-        sociosReasignados: sociosAsociados,
-        planDestino: planDestino ? { id: planDestino.id, nombre: planDestino.nombre } : null,
       });
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});

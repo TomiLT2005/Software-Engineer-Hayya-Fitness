@@ -158,7 +158,10 @@ export default function ModalFicha({ socioId, onClose, onEdit, onChanged }) {
                   <span className="badge-dot" />
                   {activo ? 'Activo' : 'Inactivo'}
                 </span>
-                <span className="badge border-brand/25 bg-brand/10 text-brand-300">Plan {socio.plan}</span>
+                <span className="badge border-brand/25 bg-brand/10 text-brand-300">
+                  Plan {socio.plan}
+                  {socio.plan_estado === 'Inactivo' && ' (Inactivo)'}
+                </span>
                 <span className={socio.ficha_medica_entregada ? 'badge-success' : 'badge-warning'}>
                   <HeartPulse className="h-3 w-3" />
                   {socio.ficha_medica_entregada ? 'Ficha entregada' : 'Ficha pendiente'}

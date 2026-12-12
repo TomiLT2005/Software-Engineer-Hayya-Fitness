@@ -520,22 +520,22 @@ const planes = [
     side: 'right',
   },
   {
-    element: t('plan-toggle'),
-    title: 'Activar / Desactivar',
-    description: 'Un plan desactivado ya no se ofrece para nuevos socios ni pagos, pero se conserva.',
+    element: t('plan-editar'),
+    title: 'Modificar',
+    description: 'Edita nombre, precio, actividades y portada.',
     side: 'top',
   },
   {
-    element: t('plan-editar'),
-    title: 'Modificar',
-    description: 'Edita nombre, precio, beneficios, portada y estado.',
+    element: t('plan-toggle'),
+    title: 'Desactivar / Reactivar',
+    description: 'Un plan desactivado ya no se ofrece para nuevos socios ni renovaciones, pero los socios actuales lo conservan hasta su vencimiento.',
     side: 'top',
   },
   {
     element: t('plan-eliminar'),
     title: 'Eliminar plan',
     description:
-      'Elimina el plan del catálogo. Si hay socios asociados te permite desactivarlo o reasignar esos socios a otro plan activo sin generar conflictos.',
+      'Disponible solo en planes inactivos. Elimina definitivamente el plan si no tiene socios asociados ni registros históricos.',
     side: 'top',
   },
   {

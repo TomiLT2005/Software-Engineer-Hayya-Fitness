@@ -261,6 +261,16 @@ export default function ModalSocio({ open, socio, onClose, onSaved }) {
             )}
           </div>
 
+          {isEdit &&
+            planesList.some((p) => p.nombre === socio?.plan && p.estado === 'Inactivo') && (
+              <div className="mb-2.5 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <span>
+                  El plan actual ({socio.plan}) fue desactivado y ya no está disponible para renovar. Podés conservarlo o seleccionar otro plan activo.
+                </span>
+              </div>
+            )}
+
           {planesList.length === 0 && !loadingPlanes ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-xs text-amber-300">
               <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />

@@ -313,7 +313,16 @@ export default function GestionSocios() {
                         </span>
                       </div>
                     </td>
-                    <td className="td text-gray-300">{s.plan}</td>
+                    <td className="td text-gray-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{s.plan}</span>
+                        {s.plan_estado === 'Inactivo' && (
+                          <span className="rounded-full border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-red-300">
+                            Inactivo
+                          </span>
+                        )}
+                      </span>
+                    </td>
                     <td className="td">
                       {s.ficha_medica_entregada ? (
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">

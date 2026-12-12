@@ -24,18 +24,20 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
 
   const [socios, setSocios] = useState([]);
   const [planes, setPlanes] = useState([]);
+  const [allPlanes, setAllPlanes] = useState([]);
   const [loadingInitial, setLoadingInitial] = useState(false);
 
   // Form state
   const [socioQuery, setSocioQuery] = useState('');
   const [selectedSocio, setSelectedSocio] = useState(null);
-  const [plan, setPlan] = useState('Mensual');
+  const [plan, setPlan] = useState('');
   const [metodoPago, setMetodoPago] = useState('Efectivo');
   const [comprobanteRef, setComprobanteRef] = useState('');
 
-  // Cotización calculada desde backend o estimada
+  // Cotización calculada desde backend
   const [cotizacion, setCotizacion] = useState(null);
   const [loadingCotizacion, setLoadingCotizacion] = useState(false);
+  const [cotizacionError, setCotizacionError] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -49,18 +51,29 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
         api.get('/admin/socios', { params: { limit: 100 } }),
         api.get('/admin/planes'),
       ]);
-      setSocios(resSocios.data.data || []);
-      const activos = (resPlanes.data.planes || []).filter((p) => p.estado === 'Activo');
+      const sociosData = resSocios.data.data || [];
+      const fetchedPlanes = resPlanes.data.planes || [];
+      const activos = fetchedPlanes.filter((p) => p.estado === 'Activo');
+
+      setSocios(sociosData);
+      setAllPlanes(fetchedPlanes);
       setPlanes(activos);
-      if (activos.length > 0 && !activos.some((p) => p.nombre === 'Mensual')) {
-        setPlan(activos[0].nombre);
+
+      if (initialSocio?.plan) {
+        const activeMatch = activos.find(
+          (p) => p.nombre.trim().toLowerCase() === initialSocio.plan.trim().toLowerCase()
+        );
+        // Si el plan del socio está inactivo, no se selecciona automáticamente para renovar
+        setPlan(activeMatch ? activeMatch.nombre : '');
+      } else {
+        setPlan(activos[0]?.nombre || '');
       }
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setLoadingInitial(false);
     }
-  }, []);
+  }, [initialSocio]);
 
   useEffect(() => {
     if (open) {
@@ -68,18 +81,36 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
       if (initialSocio) {
         setSelectedSocio(initialSocio);
         setSocioQuery(`${initialSocio.nombre} ${initialSocio.apellido} (${initialSocio.dni})`);
-        if (initialSocio.plan) setPlan(initialSocio.plan);
+        setPlan('');
       } else {
         setSelectedSocio(null);
         setSocioQuery('');
+        setPlan('');
       }
       setMetodoPago('Efectivo');
       setComprobanteRef('');
       setError('');
       setErrors({});
       setCotizacion(null);
+      setCotizacionError('');
     }
   }, [open, initialSocio, loadData]);
+
+  const socioPlanInfo = useMemo(() => {
+    if (!selectedSocio?.plan) return null;
+    const match = allPlanes.find(
+      (p) => p.nombre.trim().toLowerCase() === selectedSocio.plan.trim().toLowerCase()
+    );
+    if (match) return match;
+    if (selectedSocio.plan_estado) {
+      return { nombre: selectedSocio.plan, estado: selectedSocio.plan_estado };
+    }
+    return null;
+  }, [selectedSocio, allPlanes]);
+
+  const socioTienePlanInactivo = Boolean(
+    selectedSocio && socioPlanInfo && socioPlanInfo.estado !== 'Activo'
+  );
 
   // Filtrado de socios por DNI (con o sin puntos) o Nombre en el input
   const filteredSocios = useMemo(() => {
@@ -100,11 +131,13 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
   useEffect(() => {
     if (!selectedSocio || !plan) {
       setCotizacion(null);
+      setCotizacionError('');
       return;
     }
 
     let active = true;
     setLoadingCotizacion(true);
+    setCotizacionError('');
 
     api
       .get('/admin/pagos/cotizacion', { params: { socioId: selectedSocio.id, plan } })
@@ -113,23 +146,8 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
       })
       .catch((err) => {
         if (active) {
-          // Fallback en caso de que el endpoint falle: cálculo local
-          const pObj = planes.find((p) => p.nombre === plan);
-          const base = Number(pObj?.precio || (plan === 'Mensual' ? 25000 : plan === 'Quincenal' ? 15000 : 3000));
-          const hoy = new Date();
-          const diaMes = hoy.getDate();
-          const aplicaMora = diaMes > 10;
-          const recargo = aplicaMora ? Math.round(base * 0.1) : 0;
-          setCotizacion({
-            plan,
-            monto_base: base,
-            recargo_mora: recargo,
-            monto_total: base + recargo,
-            aplica_mora: aplicaMora,
-            porcentaje_mora: 10,
-            estaba_vencido: selectedSocio.fecha_vencimiento ? new Date(selectedSocio.fecha_vencimiento) < hoy : true,
-            dia_mes: diaMes,
-          });
+          setCotizacion(null);
+          setCotizacionError(getErrorMessage(err));
         }
       })
       .finally(() => {
@@ -139,13 +157,17 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
     return () => {
       active = false;
     };
-  }, [selectedSocio, plan, planes]);
+  }, [selectedSocio, plan]);
 
   const handleSelectSocio = (s) => {
     setSelectedSocio(s);
     setSocioQuery(`${s.nombre} ${s.apellido} (${formatDni(s.dni)})`);
-    if (s.plan) setPlan(s.plan);
-    setErrors((prev) => ({ ...prev, socio: undefined }));
+    const activeMatch = planes.find(
+      (p) => p.nombre.trim().toLowerCase() === String(s.plan || '').trim().toLowerCase()
+    );
+    // Si su plan actual está inactivo, no se selecciona automáticamente para renovar
+    setPlan(activeMatch ? activeMatch.nombre : '');
+    setErrors((prev) => ({ ...prev, socio: undefined, plan: undefined }));
   };
 
   const handleSubmit = async (e) => {
@@ -204,7 +226,7 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
             type="submit"
             form="form-registrar-pago"
             data-tour="pago-confirmar"
-            disabled={saving || !selectedSocio || loadingCotizacion}
+            disabled={saving || loadingInitial || !selectedSocio || !plan || loadingCotizacion || !cotizacion}
             className="btn-primary min-w-[140px]"
           >
             {saving ? (
@@ -301,8 +323,15 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
                 <p className="text-xs font-semibold text-white">
                   {selectedSocio.nombre} {selectedSocio.apellido}
                 </p>
-                <p className="text-[11px] text-muted">
-                  DNI: <Dni value={selectedSocio.dni} className="font-mono" />
+                <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                  <span>
+                    DNI: <Dni value={selectedSocio.dni} className="font-mono" /> · Plan: {selectedSocio.plan}
+                  </span>
+                  {socioTienePlanInactivo && (
+                    <span className="rounded-full border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-red-300">
+                      Inactivo
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -319,28 +348,45 @@ export default function ModalRegistrarPago({ open, onClose, onSaved, initialSoci
           </div>
         )}
 
+        {/* Aviso si el plan contratado actualmente por el socio fue desactivado */}
+        {socioTienePlanInactivo && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 animate-fade-in">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <div>
+              <p className="font-semibold text-amber-300">
+                El plan "{selectedSocio.plan}" está inactivo
+              </p>
+              <p className="mt-0.5 leading-relaxed text-amber-200/85">
+                Este plan ya no está disponible para renovar. Seleccioná otro plan activo para continuar con la renovación (el plan del socio se actualizará al confirmar).
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Plan a abonar */}
         <div data-tour="pago-plan">
           <label className="label">Plan a Abonar *</label>
           <select
             value={plan}
-            onChange={(e) => setPlan(e.target.value)}
-            className="input cursor-pointer"
+            onChange={(e) => {
+              setPlan(e.target.value);
+              setErrors((prev) => ({ ...prev, plan: undefined }));
+            }}
+            className={`input cursor-pointer ${errors.plan ? 'border-red-500/50' : ''}`}
           >
-            {planes.length > 0 ? (
-              planes.map((p) => (
-                <option key={p.id} value={p.nombre} className="bg-ink-800">
-                  {p.nombre} — {formatMoney(p.precio)}
-                </option>
-              ))
-            ) : (
-              <>
-                <option value="Mensual">Mensual — $25.000</option>
-                <option value="Quincenal">Quincenal — $15.000</option>
-                <option value="1 Día">1 Día — $3.000</option>
-              </>
+            {(!plan || socioTienePlanInactivo) && (
+              <option value="" className="bg-ink-800 text-gray-400">
+                {planes.length > 0 ? 'Seleccioná un plan activo…' : 'No hay planes activos disponibles'}
+              </option>
             )}
+            {planes.map((p) => (
+              <option key={p.id} value={p.nombre} className="bg-ink-800">
+                {p.nombre} — {formatMoney(p.precio)}
+              </option>
+            ))}
           </select>
+          {errors.plan && <p className="mt-1 text-xs text-red-400">{errors.plan}</p>}
+          {cotizacionError && <p className="mt-1 text-xs text-red-400">{cotizacionError}</p>}
         </div>
 
         {/* Regla de negocio: Desglose de Cobro con Recargo de Mora */}

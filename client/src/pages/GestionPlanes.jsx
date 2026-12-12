@@ -128,27 +128,8 @@ function PlanCard({ plan, onEdit, onToggleStatus, onDelete, isToggling, isFirst 
         )}
       </div>
 
-      {/* Botones inferiores: Desactivar, Modificar y Eliminar */}
+      {/* Botones inferiores: Activo -> Modificar / Desactivar; Inactivo -> Modificar / Reactivar / Eliminar */}
       <div className="mt-6 flex items-center gap-2.5 border-t border-line/60 pt-4">
-        <button
-          type="button"
-          data-tour={isFirst ? 'plan-toggle' : undefined}
-          onClick={() => onToggleStatus(plan)}
-          disabled={isToggling}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-150 ${isActive
-            ? 'border-line bg-ink-750 text-gray-300 hover:border-line-strong hover:bg-ink-700 hover:text-white'
-            : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-            }`}
-        >
-          {isToggling ? (
-            <Loader2 className="h-4 w-4 animate-spin text-muted" />
-          ) : isActive ? (
-            'Desactivar'
-          ) : (
-            'Activar'
-          )}
-        </button>
-
         <button
           type="button"
           data-tour={isFirst ? 'plan-editar' : undefined}
@@ -160,15 +141,37 @@ function PlanCard({ plan, onEdit, onToggleStatus, onDelete, isToggling, isFirst 
 
         <button
           type="button"
-          data-tour={isFirst ? 'plan-eliminar' : undefined}
-          onClick={() => onDelete(plan)}
+          data-tour={isFirst ? 'plan-toggle' : undefined}
+          onClick={() => onToggleStatus(plan)}
           disabled={isToggling}
-          title={`Eliminar plan "${plan.nombre}"`}
-          aria-label={`Eliminar plan ${plan.nombre}`}
-          className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/[0.04] text-red-400/85 transition-all duration-150 hover:border-red-500/45 hover:bg-red-500/15 hover:text-red-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
+            isActive
+              ? 'border-line bg-ink-750 text-gray-300 hover:border-line-strong hover:bg-ink-700 hover:text-white'
+              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+          }`}
         >
-          <Trash2 className="h-4 w-4" />
+          {isToggling ? (
+            <Loader2 className="h-4 w-4 animate-spin text-muted" />
+          ) : isActive ? (
+            'Desactivar'
+          ) : (
+            'Reactivar'
+          )}
         </button>
+
+        {!isActive && (
+          <button
+            type="button"
+            data-tour={isFirst ? 'plan-eliminar' : undefined}
+            onClick={() => onDelete(plan)}
+            disabled={isToggling}
+            title={`Eliminar plan "${plan.nombre}"`}
+            aria-label={`Eliminar plan ${plan.nombre}`}
+            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/[0.04] text-red-400/85 transition-all duration-150 hover:border-red-500/45 hover:bg-red-500/15 hover:text-red-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -418,7 +421,7 @@ export default function GestionPlanes() {
         onSaved={handleSaved}
       />
 
-      {/* Modal para Eliminar Plan (con protección y reasignación de socios) */}
+      {/* Modal para Eliminar Plan */}
       <ModalEliminarPlan
         open={Boolean(deletingPlan)}
         plan={deletingPlan}

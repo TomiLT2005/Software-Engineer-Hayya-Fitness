@@ -345,7 +345,16 @@ export default function GestionPagos() {
                     </td>
                     <td className="px-5 py-4 font-semibold text-white">{socio.nombre}</td>
                     <td className="px-5 py-4 text-gray-300">{socio.apellido}</td>
-                    <td className="px-5 py-4 text-gray-300">{socio.plan}</td>
+                    <td className="px-5 py-4 text-gray-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{socio.plan}</span>
+                        {socio.plan_estado === 'Inactivo' && (
+                          <span className="rounded-full border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-red-300">
+                            Inactivo
+                          </span>
+                        )}
+                      </span>
+                    </td>
                     <td className="px-5 py-4 font-mono text-[13px] text-gray-300">
                       {socio.fecha_vencimiento ? formatDate(socio.fecha_vencimiento) : '—'}
                     </td>

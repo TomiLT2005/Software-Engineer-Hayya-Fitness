@@ -45,11 +45,23 @@ async function cotizar(client, socioId, planNombre, { lock = false } = {}) {
   if (!socio) return { error: { status: 404, message: 'Socio no encontrado' } };
 
   const planRes = await client.query(
-    `SELECT nombre, precio::float AS precio FROM planes WHERE nombre = $1 AND estado = 'Activo'`,
+    `SELECT nombre, precio::float AS precio, estado
+     FROM planes
+     WHERE LOWER(TRIM(nombre)) = LOWER(TRIM($1))
+     LIMIT 1`,
     [planNombre]
   );
   const plan = planRes.rows[0];
   if (!plan) return { error: { status: 400, message: 'Seleccioná un plan activo válido', field: 'plan' } };
+  if (plan.estado !== 'Activo') {
+    return {
+      error: {
+        status: 400,
+        message: `El plan "${plan.nombre}" está inactivo y no está disponible para renovar. Seleccioná otro plan activo.`,
+        field: 'plan',
+      },
+    };
+  }
 
   const montoBase = round2(Number(plan.precio));
   if (!(montoBase > 0)) {
@@ -144,9 +156,11 @@ router.get(
 
     const dataResult = await db.query(
       `SELECT s.id, s.dni, s.nombre, s.apellido, s.plan,
+              p.estado AS plan_estado,
               to_char(s.fecha_vencimiento, 'YYYY-MM-DD') AS fecha_vencimiento,
               CASE WHEN s.fecha_vencimiento >= ${HOY_SQL} THEN 'Pagado' ELSE 'Vencido' END AS estado_pago
        FROM socios s
+       LEFT JOIN planes p ON LOWER(TRIM(p.nombre)) = LOWER(TRIM(s.plan))
        ${whereSql}
        ORDER BY s.fecha_vencimiento ASC NULLS FIRST, s.apellido ASC, s.nombre ASC
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
@@ -189,10 +203,13 @@ router.get(
     if (!isUuid(socioId)) return res.status(400).json({ error: 'Socio inválido' });
 
     const socioRes = await db.query(
-      `SELECT id, dni, nombre, apellido, plan,
-              to_char(fecha_vencimiento, 'YYYY-MM-DD') AS fecha_vencimiento,
-              CASE WHEN fecha_vencimiento >= ${HOY_SQL} THEN 'Pagado' ELSE 'Vencido' END AS estado_pago
-       FROM socios WHERE id = $1`,
+      `SELECT s.id, s.dni, s.nombre, s.apellido, s.plan,
+              p.estado AS plan_estado,
+              to_char(s.fecha_vencimiento, 'YYYY-MM-DD') AS fecha_vencimiento,
+              CASE WHEN s.fecha_vencimiento >= ${HOY_SQL} THEN 'Pagado' ELSE 'Vencido' END AS estado_pago
+       FROM socios s
+       LEFT JOIN planes p ON LOWER(TRIM(p.nombre)) = LOWER(TRIM(s.plan))
+       WHERE s.id = $1`,
       [socioId]
     );
     if (!socioRes.rows[0]) return res.status(404).json({ error: 'Socio no encontrado' });

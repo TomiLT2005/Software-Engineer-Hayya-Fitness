@@ -105,7 +105,14 @@ export default function ModalHistorialPagos({ open, onClose, socioId, onRegistra
           <div data-tour="historial-resumen" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl border border-white/10 bg-white/[0.02] p-3.5 text-xs">
             <div>
               <span className="text-[10px] uppercase tracking-wider text-muted block">Membresía actual</span>
-              <span className="font-semibold text-white">{socio.plan}</span>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                <span>{socio.plan}</span>
+                {socio.plan_estado === 'Inactivo' && (
+                  <span className="rounded-full border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-red-300">
+                    Inactivo
+                  </span>
+                )}
+              </span>
             </div>
             <div>
               <span className="text-[10px] uppercase tracking-wider text-muted block">Vencimiento</span>
