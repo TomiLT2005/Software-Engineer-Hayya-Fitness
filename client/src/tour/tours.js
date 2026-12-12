@@ -201,7 +201,7 @@ const PLAN_FORM_STEPS = [
   {
     element: t('plan-form-beneficios'),
     title: 'Actividades incluidas',
-    description: 'Agregá lo que incluye el plan (musculación, clases, etc.) o usá las sugerencias rápidas. Aparecen en la sección "INCLUYE" de la tarjeta.',
+    description: 'Elegí las actividades que incluye el plan o agregá una nueva si no aparece en la lista. Aparecen en la sección "INCLUYE" de la tarjeta.',
     side: 'top',
   },
   {

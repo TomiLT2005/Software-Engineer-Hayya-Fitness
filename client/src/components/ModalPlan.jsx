@@ -4,6 +4,7 @@ import {
   Sparkles,
   DollarSign,
   Plus,
+  Check,
   X,
   Loader2,
   FileText,
@@ -189,26 +190,46 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
     if (file) handleFile(file);
   };
 
+  const handleToggleBenefit = (benefit) => {
+    setForm((prev) => {
+      const exists = prev.beneficios.includes(benefit);
+      return {
+        ...prev,
+        beneficios: exists
+          ? prev.beneficios.filter((b) => b !== benefit)
+          : [...prev.beneficios, benefit],
+      };
+    });
+  };
+
   const handleAddBenefit = (benefitToAdd) => {
     const val = (benefitToAdd || newBenefit).trim();
     if (!val) return;
-    if (form.beneficios.includes(val)) {
+    const matchedPreset = SUGGESTED_BENEFITS.find(
+      (s) => s.toLowerCase() === val.toLowerCase()
+    );
+    const normalized = matchedPreset || val;
+    if (form.beneficios.some((b) => b.toLowerCase() === normalized.toLowerCase())) {
       setNewBenefit('');
       return;
     }
     setForm((prev) => ({
       ...prev,
-      beneficios: [...prev.beneficios, val],
+      beneficios: [...prev.beneficios, normalized],
     }));
     setNewBenefit('');
   };
 
-  const handleRemoveBenefit = (indexToRemove) => {
+  const handleRemoveBenefit = (benefitToRemove) => {
     setForm((prev) => ({
       ...prev,
-      beneficios: prev.beneficios.filter((_, idx) => idx !== indexToRemove),
+      beneficios: prev.beneficios.filter((b) => b !== benefitToRemove),
     }));
   };
+
+  const customBenefits = form.beneficios.filter(
+    (ben) => !SUGGESTED_BENEFITS.includes(ben)
+  );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -510,81 +531,86 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
         {/* Actividades incluidas */}
         <div data-tour="plan-form-beneficios">
           <label className="label">Actividades incluidas</label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newBenefit}
-              onChange={(e) => setNewBenefit(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddBenefit();
-                }
-              }}
-              placeholder="Musculación, Hayya Cross..."
-              className="input flex-1"
-            />
-            <button
-              type="button"
-              onClick={() => handleAddBenefit()}
-              disabled={!newBenefit.trim()}
-              className="btn btn-ghost px-3 text-sm shrink-0 disabled:opacity-40"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Agregar</span>
-            </button>
-          </div>
 
-          {/* Lista actual de actividades */}
-          <div className="mt-3 min-h-[42px] rounded-xl border border-line/60 bg-ink-900/40 p-2.5">
-            {form.beneficios.length === 0 ? (
-              <p className="text-xs text-gray-500 italic py-1">No hay actividades cargadas todavía para este plan.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {form.beneficios.map((ben, idx) => (
-                  <span
-                    key={`${ben}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] py-1 pl-2.5 pr-1.5 text-xs font-medium text-gray-200 animate-fade-in"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                    <span>{ben}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBenefit(idx)}
-                      className="ml-1 rounded p-0.5 text-gray-400 hover:bg-white/10 hover:text-white"
-                      title="Eliminar actividad"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Sugerencias rápidas */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-muted mr-1">Sugerencias:</span>
-            {SUGGESTED_BENEFITS.map((sug) => {
-              const already = form.beneficios.includes(sug);
+          {/* 1. Elegir actividades disponibles */}
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTED_BENEFITS.map((act) => {
+              const selected = form.beneficios.includes(act);
               return (
                 <button
-                  key={sug}
+                  key={act}
                   type="button"
-                  disabled={already}
-                  onClick={() => handleAddBenefit(sug)}
-                  className={`rounded-lg border px-2 py-0.5 text-[11px] transition-colors ${
-                    already
-                      ? 'border-transparent bg-white/[0.03] text-gray-600 cursor-default'
-                      : 'border-white/10 bg-white/[0.02] text-gray-400 hover:border-white/20 hover:text-white'
+                  onClick={() => handleToggleBenefit(act)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                    selected
+                      ? 'border-brand/50 bg-brand/15 text-white shadow-sm'
+                      : 'border-white/10 bg-white/[0.02] text-gray-300 hover:border-white/25 hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
-                  {already ? '✓ ' : '+ '}
-                  {sug}
+                  {selected ? (
+                    <Check className="h-3.5 w-3.5 text-brand" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5 text-gray-500" />
+                  )}
+                  <span>{act}</span>
                 </button>
               );
             })}
           </div>
+
+          {/* 2. Agregar una actividad personalizada si no está en la lista */}
+          <div className="mt-3">
+            <p className="mb-1.5 text-[11px] text-muted">
+              ¿No está en la lista? Agregá una actividad:
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newBenefit}
+                onChange={(e) => setNewBenefit(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddBenefit();
+                  }
+                }}
+                placeholder="Otra actividad..."
+                className="input flex-1"
+              />
+              <button
+                type="button"
+                onClick={() => handleAddBenefit()}
+                disabled={!newBenefit.trim()}
+                className="btn btn-ghost px-3 text-sm shrink-0 disabled:opacity-40"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Agregar</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Actividades personalizadas agregadas */}
+          {customBenefits.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {customBenefits.map((ben) => (
+                <span
+                  key={ben}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-brand/40 bg-brand/10 py-1 pl-2.5 pr-1.5 text-xs font-medium text-white animate-fade-in"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+                  <span>{ben}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveBenefit(ben)}
+                    className="ml-0.5 rounded p-0.5 text-gray-300 hover:bg-white/10 hover:text-white"
+                    title="Eliminar actividad"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </form>
     </Modal>
