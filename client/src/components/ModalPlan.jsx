@@ -9,7 +9,6 @@ import {
   Loader2,
   FileText,
   Upload,
-  Link as LinkIcon,
   CheckCircle2,
   AlertCircle,
   FolderOpen,
@@ -121,7 +120,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [imageError, setImageError] = useState(false);
 
-  // Tab de gestión de imagen: 'upload' | 'url' | 'presets'
+  // Tab de gestión de imagen: 'upload' | 'presets'
   const [imageMode, setImageMode] = useState('upload');
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [isDragging, setIsDragging] = useState(false);
@@ -138,7 +137,8 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
 
     if (plan) {
       const isBase64 = String(plan.imagen_url || '').startsWith('data:image/');
-      setImageMode(isBase64 ? 'upload' : 'url');
+      const isPreset = PRESET_IMAGES.some((p) => p.url === plan.imagen_url);
+      setImageMode(isPreset ? 'presets' : 'upload');
       if (isBase64) setUploadedFileName('Imagen cargada');
 
       setForm({
@@ -362,7 +362,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
         {/* Descripción */}
         <div data-tour="plan-form-desc">
           <label htmlFor="plan-descripcion" className="label">
-            Descripción / Detalle del Plan
+            Descripción
           </label>
           <div className="relative">
             <FileText className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-500" />
@@ -396,7 +396,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
             )}
           </div>
 
-          {/* Opciones de método: Subir Archivo, Enlace URL, Presets */}
+          {/* Opciones de método: Importar / Subir, Imágenes recomendadas */}
           <div className="mb-3 flex rounded-xl border border-line bg-ink-900/60 p-1">
             <button
               type="button"
@@ -412,18 +412,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
             </button>
             <button
               type="button"
-              onClick={() => setImageMode('url')}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                imageMode === 'url'
-                  ? 'bg-brand/15 text-white border border-brand/30 shadow-sm'
-                  : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              <LinkIcon className="h-3.5 w-3.5" />
-              <span>Enlace Web (URL)</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setImageMode('presets')}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
                 imageMode === 'presets'
@@ -432,7 +420,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Fotos Recomendadas</span>
+              <span>Imágenes recomendadas</span>
             </button>
           </div>
 
@@ -499,75 +487,33 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
             </div>
           )}
 
-          {/* Modo 2: Enlace Web (URL) */}
-          {imageMode === 'url' && (
-            <div className="space-y-2">
-              <div className="relative">
-                <LinkIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <input
-                  id="plan-imagen-url"
-                  type="url"
-                  value={form.imagen_url.startsWith('data:image/') ? '' : form.imagen_url}
-                  onChange={(e) => {
-                    setForm((f) => ({ ...f, imagen_url: e.target.value }));
-                    setUploadedFileName('');
-                    setImageError(false);
-                  }}
-                  placeholder="https://images.unsplash.com/... o enlace directo a imagen"
-                  className="input pl-9"
-                />
-              </div>
-              {/* Advertencia amigable si parece enlace de página web */}
-              {form.imagen_url &&
-                !form.imagen_url.startsWith('data:image/') &&
-                (form.imagen_url.includes('unsplash.com/fotos') ||
-                  form.imagen_url.includes('unsplash.com/es/fotos') ||
-                  form.imagen_url.includes('pinterest.com') ||
-                  form.imagen_url.includes('google.com/imgres') ||
-                  form.imagen_url.includes('instagram.com')) && (
-                  <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-xs text-amber-300">
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
-                    <div>
-                      <p className="font-semibold">Parece que pegaste el enlace a una página web, no a la imagen directa.</p>
-                      <p className="mt-0.5 text-gray-300">
-                        Para que se vea correctamente: hacé clic derecho sobre la foto y elegí <strong className="text-white">"Copiar dirección de la imagen"</strong>, o mejor aún, descargala a tu equipo y usá la pestaña <strong className="text-white">"Importar / Subir"</strong>.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              <p className="text-[11px] text-muted">
-                Tip: Pegá el enlace directo a la imagen (terminado en .jpg, .png o de un CDN). Si el sitio bloquea enlaces externos, podés guardar la foto en tu computadora y usar la pestaña <strong className="text-gray-300">"Importar / Subir"</strong>.
-              </p>
-            </div>
-          )}
-
-          {/* Modo 3: Presets Rápidos */}
+          {/* Modo 2: Imágenes recomendadas (solo imágenes, sin descripción) */}
           {imageMode === 'presets' && (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2.5">
               {PRESET_IMAGES.map((preset) => {
                 const isSelected = form.imagen_url === preset.url;
                 return (
                   <button
-                    key={preset.label}
+                    key={preset.url}
                     type="button"
+                    aria-label={preset.label}
                     onClick={() => {
                       setForm((f) => ({ ...f, imagen_url: preset.url }));
                       setUploadedFileName('');
                       setImageError(false);
                     }}
-                    className={`flex items-center gap-2.5 rounded-xl border p-2 text-left transition-all ${
+                    className={`group relative overflow-hidden rounded-xl border-2 transition-all ${
                       isSelected
-                        ? 'border-brand bg-brand/15 text-white'
-                        : 'border-line bg-ink-750 text-gray-300 hover:border-line-strong hover:bg-ink-700'
+                        ? 'border-brand ring-2 ring-brand/30'
+                        : 'border-line hover:border-line-strong opacity-80 hover:opacity-100'
                     }`}
                   >
                     <img
                       src={preset.url}
                       alt={preset.label}
                       referrerPolicy="no-referrer"
-                      className="h-9 w-9 rounded-lg object-cover shrink-0"
+                      className="h-20 w-full object-cover transition-transform duration-200 group-hover:scale-105"
                     />
-                    <span className="text-xs font-semibold truncate">{preset.label}</span>
                   </button>
                 );
               })}
@@ -597,7 +543,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
               <p className="mt-0.5">
                 {form.imagen_url
                   ? imageError
-                    ? 'No se pudo cargar la imagen desde el enlace (verificá la URL o subí el archivo desde tu PC).'
+                    ? 'No se pudo cargar la imagen seleccionada (probá subiendo una foto desde tu PC).'
                     : 'Imagen cargada correctamente y lista para mostrar.'
                   : 'Si no seleccionás una imagen, se mostrará el diseño oscuro con ícono tal como en Figma.'}
               </p>
@@ -605,9 +551,9 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
           </div>
         </div>
 
-        {/* Beneficios (INCLUYE:) */}
+        {/* Actividades incluidas */}
         <div data-tour="plan-form-beneficios">
-          <label className="label">Beneficios incluidos (INCLUYE:)</label>
+          <label className="label">Actividades incluidas</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -619,7 +565,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
                   handleAddBenefit();
                 }
               }}
-              placeholder="Ej: Musculación, Hayya Cross, Acceso Libre..."
+              placeholder="Musculación, Hayya Cross..."
               className="input flex-1"
             />
             <button

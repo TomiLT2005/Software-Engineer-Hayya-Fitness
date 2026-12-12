@@ -195,12 +195,12 @@ const PLAN_FORM_STEPS = [
     element: t('plan-form-imagen'),
     title: 'Imagen de portada',
     description:
-      'Podés subir una foto, pegar un enlace directo o elegir una de las recomendadas. Abajo ves una vista previa de cómo queda.',
+      'Podés subir una foto o elegir una de las imágenes recomendadas. Abajo ves una vista previa de cómo queda.',
     side: 'top',
   },
   {
     element: t('plan-form-beneficios'),
-    title: 'Beneficios incluidos',
+    title: 'Actividades incluidas',
     description: 'Agregá lo que incluye el plan (musculación, clases, etc.) o usá las sugerencias rápidas. Aparecen en la sección "INCLUYE" de la tarjeta.',
     side: 'top',
   },
