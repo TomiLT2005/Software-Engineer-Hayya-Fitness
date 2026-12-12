@@ -3,7 +3,6 @@ import {
   Layers,
   Sparkles,
   DollarSign,
-  Image as ImageIcon,
   Plus,
   X,
   Loader2,
@@ -39,8 +38,8 @@ const PRESET_IMAGES = [
     url: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=800&q=80',
   },
   {
-    label: 'Infanto',
-    url: 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=800&q=80',
+    label: 'Sala de Entrenamiento',
+    url: 'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=800&q=80',
   },
 ];
 
@@ -51,9 +50,6 @@ const SUGGESTED_BENEFITS = [
   'Hayya Mujeres',
   'Hayya Kids',
   'Hayya Infanto',
-  'Acceso Ilimitado',
-  'Vestuarios y Lockers',
-  'Evaluación Física',
 ];
 
 const EMPTY = {
@@ -118,7 +114,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [imageError, setImageError] = useState(false);
 
   // Tab de gestión de imagen: 'upload' | 'presets'
   const [imageMode, setImageMode] = useState('upload');
@@ -131,14 +126,12 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
     setErrors({});
     setServerError('');
     setNewBenefit('');
-    setImageError(false);
     setUploadedFileName('');
     setIsDragging(false);
+    setImageMode('upload');
 
     if (plan) {
       const isBase64 = String(plan.imagen_url || '').startsWith('data:image/');
-      const isPreset = PRESET_IMAGES.some((p) => p.url === plan.imagen_url);
-      setImageMode(isPreset ? 'presets' : 'upload');
       if (isBase64) setUploadedFileName('Imagen cargada');
 
       setForm({
@@ -150,7 +143,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
         estado: plan.estado ?? 'Activo',
       });
     } else {
-      setImageMode('upload');
       setForm(EMPTY);
     }
   }, [open, plan]);
@@ -173,7 +165,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
   const handleFile = async (file) => {
     if (!file) return;
     setProcessingImage(true);
-    setImageError(false);
     try {
       const { dataUrl, name } = await processImageFile(file);
       setForm((f) => ({ ...f, imagen_url: dataUrl }));
@@ -387,7 +378,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
                 onClick={() => {
                   setForm((f) => ({ ...f, imagen_url: '' }));
                   setUploadedFileName('');
-                  setImageError(false);
                 }}
                 className="text-[11px] text-gray-400 hover:text-white transition-colors"
               >
@@ -462,9 +452,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
                     <p className="text-sm font-semibold text-white">
                       Hacé clic para seleccionar una foto o arrastrala aquí
                     </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      JPG, PNG, WebP o GIF (se comprime automáticamente)
-                    </p>
                   </>
                 )}
               </div>
@@ -500,7 +487,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
                     onClick={() => {
                       setForm((f) => ({ ...f, imagen_url: preset.url }));
                       setUploadedFileName('');
-                      setImageError(false);
                     }}
                     className={`group relative overflow-hidden rounded-xl border-2 transition-all ${
                       isSelected
@@ -519,36 +505,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
               })}
             </div>
           )}
-
-          {/* Vista previa en miniatura */}
-          <div className="mt-3 flex items-center gap-4 rounded-xl border border-line bg-ink-900/60 p-3">
-            <div className="relative flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-ink-800">
-              {form.imagen_url && !imageError ? (
-                <img
-                  src={form.imagen_url}
-                  alt="Vista previa"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                  onError={() => setImageError(true)}
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-gray-500">
-                  <ImageIcon className="h-6 w-6 stroke-1" />
-                  <span className="mt-1 text-[9px] uppercase tracking-wider">Placeholder</span>
-                </div>
-              )}
-            </div>
-            <div className="text-xs text-muted leading-relaxed">
-              <p className="font-medium text-white">Vista previa del banner de la tarjeta</p>
-              <p className="mt-0.5">
-                {form.imagen_url
-                  ? imageError
-                    ? 'No se pudo cargar la imagen seleccionada (probá subiendo una foto desde tu PC).'
-                    : 'Imagen cargada correctamente y lista para mostrar.'
-                  : 'Si no seleccionás una imagen, se mostrará el diseño oscuro con ícono tal como en Figma.'}
-              </p>
-            </div>
-          </div>
         </div>
 
         {/* Actividades incluidas */}
