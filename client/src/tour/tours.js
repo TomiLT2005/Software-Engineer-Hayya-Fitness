@@ -205,12 +205,6 @@ const PLAN_FORM_STEPS = [
     side: 'top',
   },
   {
-    element: t('plan-form-estado'),
-    title: 'Estado del plan',
-    description: 'Un plan desactivado deja de ofrecerse al dar de alta socios o registrar pagos, pero no se pierde.',
-    side: 'top',
-  },
-  {
     element: t('plan-form-guardar'),
     title: 'Guardar',
     description: 'Crea el plan (o guarda los cambios si lo estás editando).',

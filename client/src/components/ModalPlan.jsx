@@ -260,7 +260,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
       title={isEdit ? 'Modificar Plan' : 'Nuevo Plan'}
       subtitle={
         isEdit
-          ? 'Actualizá los datos, precio, beneficios y portada de la membresía'
+          ? 'Actualizá los datos, precio, actividades y portada de la membresía'
           : 'Completá los campos para crear un nuevo arancel o membresía'
       }
       icon={isEdit ? Sparkles : Layers}
@@ -362,7 +362,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
               rows={2}
               value={form.descripcion}
               onChange={(e) => setForm((f) => ({ ...f, descripcion: e.target.value }))}
-              placeholder="Detalle comercial o informativo del plan..."
+              placeholder="Describí en qué consiste este plan..."
               className="input pl-9 resize-none"
             />
           </div>
@@ -535,10 +535,10 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
             </button>
           </div>
 
-          {/* Lista actual de beneficios */}
+          {/* Lista actual de actividades */}
           <div className="mt-3 min-h-[42px] rounded-xl border border-line/60 bg-ink-900/40 p-2.5">
             {form.beneficios.length === 0 ? (
-              <p className="text-xs text-gray-500 italic py-1">No hay beneficios cargados todavía para este plan.</p>
+              <p className="text-xs text-gray-500 italic py-1">No hay actividades cargadas todavía para este plan.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {form.beneficios.map((ben, idx) => (
@@ -552,7 +552,7 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
                       type="button"
                       onClick={() => handleRemoveBenefit(idx)}
                       className="ml-1 rounded p-0.5 text-gray-400 hover:bg-white/10 hover:text-white"
-                      title="Eliminar beneficio"
+                      title="Eliminar actividad"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -585,39 +585,6 @@ export default function ModalPlan({ open, plan, onClose, onSaved }) {
               );
             })}
           </div>
-        </div>
-
-        {/* Estado */}
-        <div data-tour="plan-form-estado" className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] p-4">
-          <div>
-            <p className="text-sm font-semibold">Estado del Plan</p>
-            <p className="text-xs text-muted">
-              {form.estado === 'Activo'
-                ? 'El plan está activo y disponible para inscripción de socios.'
-                : 'El plan está desactivado y no figurará como opción para nuevos socios.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              setForm((f) => ({
-                ...f,
-                estado: f.estado === 'Activo' ? 'Inactivo' : 'Activo',
-              }))
-            }
-            className={`btn ${
-              form.estado === 'Activo'
-                ? 'border border-emerald-500/25 bg-emerald-500/5 text-emerald-400 hover:bg-emerald-500/10'
-                : 'border border-red-500/25 bg-red-500/5 text-red-400 hover:bg-red-500/10'
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                form.estado === 'Activo' ? 'bg-emerald-400' : 'bg-red-400'
-              }`}
-            />
-            {form.estado}
-          </button>
         </div>
       </form>
     </Modal>
