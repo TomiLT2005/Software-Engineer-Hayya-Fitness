@@ -17,6 +17,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useTour } from '../tour/TourContext.jsx';
 import { useTourUi } from '../tour/tourBus.js';
+import { getTerminalActive, setTerminalActive, subscribeTerminalState } from '../utils/terminal';
+
+const APP_VERSION = 'v0.0.1';
 
 /** Ícono de 4 círculos (Planes), estilo lucide */
 function FourCircles({ className = '' }) {
@@ -46,12 +49,10 @@ export default function Sidebar({ open, onClose }) {
   const toast = useToast();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(true);
-  const [terminalActiva, setTerminalActiva] = useState(() => {
-    const saved = localStorage.getItem('hayya_terminal_activa');
-    return saved === 'true';
-  });
+  const [terminalActiva, setTerminalActiva] = useState(() => getTerminalActive());
   const [loggingOut, setLoggingOut] = useState(false);
   const settingsRef = useRef(null);
+  const terminalWinRef = useRef(null);
 
   const { startPageTour, hasPageTour } = useTour();
 
@@ -61,27 +62,53 @@ export default function Sidebar({ open, onClose }) {
   });
 
   useEffect(() => {
-    const onStorage = (e) => {
-      if (!e.key || e.key === 'hayya_terminal_activa') {
-        const val = localStorage.getItem('hayya_terminal_activa');
-        setTerminalActiva(val === 'true');
+    return subscribeTerminalState(({ active }) => {
+      setTerminalActiva(active);
+      if (!active && terminalWinRef.current && !terminalWinRef.current.closed) {
+        try {
+          terminalWinRef.current.close();
+        } catch {
+          // Ignorar si la ventana ya no es accesible
+        }
+        terminalWinRef.current = null;
       }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    });
   }, []);
+
+  // Si el usuario cierra manualmente la pestaña de la terminal, apagamos el switch para mantenerlos sincronizados
+  useEffect(() => {
+    if (!terminalActiva) return undefined;
+    const id = setInterval(() => {
+      if (terminalWinRef.current && terminalWinRef.current.closed) {
+        terminalWinRef.current = null;
+        setTerminalActiva(false);
+        setTerminalActive(false);
+      }
+    }, 800);
+    return () => clearInterval(id);
+  }, [terminalActiva]);
 
   const handleToggleTerminal = (e) => {
     e?.stopPropagation?.();
     const next = !terminalActiva;
     setTerminalActiva(next);
-    localStorage.setItem('hayya_terminal_activa', String(next));
-    window.dispatchEvent(new Event('storage'));
     if (next) {
+      setTerminalActive(true);
       toast('Terminal de acceso encendida');
-      window.open('/terminal', '_blank');
+      const win = window.open('/terminal', 'hayya_terminal');
+      terminalWinRef.current = win;
+      win?.focus?.();
     } else {
-      toast('Terminal de acceso apagada');
+      setTerminalActive(false, { closeWindow: true });
+      if (terminalWinRef.current && !terminalWinRef.current.closed) {
+        try {
+          terminalWinRef.current.close();
+        } catch {
+          // Ignorar si ya fue cerrada
+        }
+      }
+      terminalWinRef.current = null;
+      toast('Terminal de acceso apagada', 'warning');
     }
   };
 
@@ -156,7 +183,7 @@ export default function Sidebar({ open, onClose }) {
           )}
         </nav>
 
-        <div className="space-y-1.5 px-5 pb-6 pt-2">
+        <div className="space-y-1.5 px-5 pb-3 pt-2">
           {/* Línea divisoria tal como muestra la imagen de Figma */}
           <div className="my-3 border-t border-line/60" />
 
@@ -242,6 +269,13 @@ export default function Sidebar({ open, onClose }) {
             <LogOut className="h-[18px] w-[18px] text-[#F87171]" />
             <span>{loggingOut ? 'Cerrando…' : 'Cerrar Sesión'}</span>
           </button>
+
+          {/* Versión discreta abajo de todo */}
+          <div className="pt-2 text-center">
+            <span className="select-none font-mono text-[10px] tracking-widest text-white/20">
+              {APP_VERSION}
+            </span>
+          </div>
         </div>
       </aside>
     </>

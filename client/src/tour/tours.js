@@ -227,7 +227,7 @@ const inicio = [
     element: '#nav-inicio',
     sidebar: true,
     title: 'Inicio',
-    description: 'El resumen del día: ingresos, afluencia por hora y los últimos accesos en vivo.',
+    description: 'El resumen del día: ingresos, concurrencia por hora y los últimos accesos en vivo.',
     side: 'right',
   },
   {
@@ -264,7 +264,7 @@ const inicio = [
     ui: 'ajustes',
     title: 'Terminal de acceso',
     description:
-      'Interruptor directo de la terminal. Al encenderlo se activa el sistema y se abre automáticamente la pantalla del tótem en una nueva pestaña.',
+      'Interruptor único de la terminal. Al encenderlo se activa el sistema y se abre la pantalla del tótem; al apagarlo se desactiva y cierra.',
     side: 'right',
   },
   {
@@ -297,20 +297,8 @@ const inicio = [
   },
   {
     element: t('inicio-afluencia'),
-    title: 'Afluencia por hora',
+    title: 'Concurrencia por hora',
     description: 'Cada barra es una hora del día. Naranja = ingresos permitidos, rojo = denegados. Pasá el mouse por una barra para ver el detalle.',
-    side: 'top',
-  },
-  {
-    element: t('inicio-totem'),
-    title: 'Tótem 01',
-    description: 'Acá ves los motivos de rechazo de hoy, para detectar rápido por qué se está denegando el acceso.',
-    side: 'left',
-  },
-  {
-    element: '#btn-abrir-totem',
-    title: 'Abrir tótem',
-    description: 'Acceso directo a la terminal de ingreso por DNI.',
     side: 'top',
   },
   {

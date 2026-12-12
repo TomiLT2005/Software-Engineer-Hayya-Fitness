@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../api/axios';
+import { resetTerminalOnSystemStart } from '../utils/terminal';
 
 const AuthContext = createContext(null);
 
@@ -23,6 +24,7 @@ export function AuthProvider({ children }) {
     refresh();
     const onExpired = () => {
       localStorage.removeItem('vortex_token');
+      resetTerminalOnSystemStart({ clearBoot: true });
       setUser(null);
     };
     window.addEventListener('auth:expired', onExpired);
@@ -34,6 +36,7 @@ export function AuthProvider({ children }) {
     if (data.token) {
       localStorage.setItem('vortex_token', data.token);
     }
+    resetTerminalOnSystemStart();
     setUser(data.user);
     return data.user;
   }, []);
@@ -43,6 +46,7 @@ export function AuthProvider({ children }) {
       await api.post('/auth/logout');
     } finally {
       localStorage.removeItem('vortex_token');
+      resetTerminalOnSystemStart({ clearBoot: true });
       setUser(null);
     }
   }, []);

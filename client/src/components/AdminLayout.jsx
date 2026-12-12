@@ -2,8 +2,14 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import { useTourUi } from '../tour/tourBus.js';
+import { ensureTerminalStartsOff } from '../utils/terminal';
 
 export default function AdminLayout() {
+  // Antes de montar Sidebar nos aseguramos de que al iniciar el sistema la terminal esté apagada
+  useState(() => {
+    ensureTerminalStartsOff();
+    return true;
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // En pantallas chicas el sidebar es un drawer: el guided tour lo abre para resaltar sus opciones

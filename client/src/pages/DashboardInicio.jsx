@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Activity,
   CheckCircle2,
   XCircle,
   LogIn,
-  MonitorSmartphone,
-  ExternalLink,
   RefreshCw,
   Radio,
-  Users,
   AlertCircle,
 } from 'lucide-react';
 import Navbar from '../components/Navbar.jsx';
@@ -108,13 +104,13 @@ export default function DashboardInicio() {
         </div>
       </section>
 
-      <section className="mt-4 grid min-w-0 gap-4 xl:grid-cols-3">
-        {/* Actividad por hora */}
-        <div data-tour="inicio-afluencia" className="card min-w-0 overflow-hidden p-4 sm:p-5 xl:col-span-2">
+      <section className="mt-4">
+        {/* Concurrencia por hora */}
+        <div data-tour="inicio-afluencia" className="card min-w-0 overflow-hidden p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-bold">Afluencia por hora</h2>
-              <p className="text-xs text-muted">Ingresos del día en el acceso principal</p>
+              <h2 className="text-base font-bold">Concurrencia por hora</h2>
+              <p className="text-xs text-muted">Ingresos de socios al gimnasio durante el día.</p>
             </div>
             <div className="flex items-center gap-4 text-[11px] text-muted">
               <span className="flex items-center gap-1.5">
@@ -145,40 +141,6 @@ export default function DashboardInicio() {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-
-        {/* Tótem */}
-        <div data-tour="inicio-totem" className="card relative flex min-w-0 flex-col overflow-hidden p-4 sm:p-5">
-          <div className="relative flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-gray-300">
-              <MonitorSmartphone className="h-4.5 w-4.5 text-gray-300" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold">Tótem 01</h2>
-              <p className="text-xs text-muted">Acceso principal · DNI</p>
-            </div>
-          </div>
-          <div className="relative mt-4 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Motivos de rechazo hoy</p>
-            {resumen?.motivos?.length ? (
-              resumen.motivos.map((m) => (
-                <div key={m.motivo} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-ink-750/60 px-3 py-1.5 text-xs">
-                  <span className="truncate text-gray-300">{m.motivo}</span>
-                  <span className="shrink-0 font-bold text-red-400">{m.total}</span>
-                </div>
-              ))
-            ) : (
-              <p className="rounded-lg border border-dashed border-line px-3 py-2.5 text-center text-xs text-muted">Sin rechazos hoy 🎉</p>
-            )}
-          </div>
-          <div className="relative mt-auto flex flex-wrap sm:flex-nowrap gap-2 pt-4">
-            <a href="/terminal" target="_blank" rel="noopener noreferrer" className="btn-primary flex-1 whitespace-nowrap" id="btn-abrir-totem">
-              Abrir Tótem <ExternalLink className="h-4 w-4" />
-            </a>
-            <Link to="/admin/socios" className="btn-ghost shrink-0" title="Ir a Socios">
-              <Users className="h-4 w-4" />
-            </Link>
           </div>
         </div>
       </section>
@@ -236,10 +198,7 @@ export default function DashboardInicio() {
           </table>
           {resumen && recientes.length === 0 && (
             <div className="px-6 py-14 text-center">
-              <p className="text-sm text-muted">Aún no hay ingresos registrados.</p>
-              <a href="/terminal" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
-                Probar el tótem <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              <p className="text-sm text-muted">Aún no hay ingresos registrados hoy.</p>
             </div>
           )}
         </div>

@@ -4,6 +4,7 @@ import { Delete, Check, Maximize, Minimize, ShieldCheck, ShieldX, ShieldAlert, L
 import api, { getErrorMessage } from '../api/axios';
 import { Emblem } from '../components/Logo.jsx';
 import { formatDni, onlyDigits } from '../utils/format';
+import { getTerminalActive, subscribeTerminalState } from '../utils/terminal';
 
 const TZ = 'America/Argentina/Buenos_Aires';
 const RESULT_MS = 5000;
@@ -72,10 +73,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
 
 export default function TotemAcceso() {
   const now = useClock();
-  const [terminalActiva, setTerminalActiva] = useState(() => {
-    const val = localStorage.getItem('hayya_terminal_activa');
-    return val === 'true';
-  });
+  const [terminalActiva, setTerminalActiva] = useState(() => getTerminalActive());
   const [dni, setDni] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -95,14 +93,16 @@ export default function TotemAcceso() {
   }, []);
 
   useEffect(() => {
-    const onStorage = (e) => {
-      if (!e.key || e.key === 'hayya_terminal_activa') {
-        const val = localStorage.getItem('hayya_terminal_activa');
-        setTerminalActiva(val === 'true');
+    return subscribeTerminalState(({ active, closeWindow }) => {
+      setTerminalActiva(active);
+      if (!active && closeWindow) {
+        try {
+          window.close();
+        } catch {
+          // Si fue abierta manualmente en la barra de direcciones, queda en pantalla bloqueada
+        }
       }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    });
   }, []);
 
   const reset = useCallback(() => {
@@ -223,14 +223,6 @@ export default function TotemAcceso() {
           </span>
         )}
         <div className="flex items-center gap-2">
-          <Link
-            to="/admin/inicio"
-            className="icon-btn h-10 w-10 rounded-xl"
-            title="Volver al Panel Administrativo"
-            aria-label="Volver al Panel"
-          >
-            <LayoutGrid className="h-4 w-4 text-brand" />
-          </Link>
           <button onClick={toggleFullscreen} className="icon-btn h-10 w-10 rounded-xl" aria-label="Pantalla completa" id="btn-fullscreen">
             {isFull ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
           </button>
